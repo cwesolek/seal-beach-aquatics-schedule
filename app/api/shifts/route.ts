@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { database } from "@/lib/db";
+import { updateShiftTime } from "@/lib/update-shift-time";
 import { requireManager } from "@/lib/auth";
 
 async function assignmentSnapshot(sql: ReturnType<typeof database>, shiftId: string) {
@@ -114,9 +115,9 @@ export async function PATCH(request: Request) {
     if (!body.shiftId || !body.startsAt || !body.endsAt) return NextResponse.json({ error: "Shift, start time, and end time are required." }, { status: 400 });
     if (body.endsAt <= body.startsAt) return NextResponse.json({ error: "The end time must be after the start time." }, { status: 400 });
     const sql = database();
-    const updated = await sql`UPDATE shifts SET starts_at=${body.startsAt}::time, ends_at=${body.endsAt}::time WHERE id=${body.shiftId}::uuid RETURNING id`;
+    const updated = await updateShiftTime(sql, body.shiftId, body.startsAt, body.endsAt);
     if (!updated[0]) return NextResponse.json({ error: "Shift not found." }, { status: 404 });
-    return NextResponse.json({ ok: true, message: "Shift times updated." });
+    return NextResponse.json({ ok: true, message: "Shift and assigned employee times updated for this date only. Future shifts are unchanged." });
   } catch (error) { return NextResponse.json({ error: error instanceof Error ? error.message : "Unable to update shift" }, { status: 403 }); }
 }
 
